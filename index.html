@@ -40,6 +40,9 @@ button{font:inherit;font-size:15px;color:var(--fg);background:var(--btn);border:
 body.mobile button{min-height:54px;min-width:64px;font-size:16px;flex:1 1 0}
 button[aria-pressed="true"]{background:var(--btn-on);border-color:var(--accent)}
 button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#bar #bPause,#bar #bHelp,#bar #bSnd,#bar #bTitle{background:#22343f;border-color:#5a5238;color:#cfd8d4;font-size:14px}
+#bar button.on,#bar button[aria-pressed="true"]{background:var(--btn-on);border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
+#bar #bBomb.rdy{border-color:#ffd96a;box-shadow:0 0 0 2px #ffd96a inset,0 0 10px rgba(255,217,106,.6)}
 #help{margin:0;max-width:640px;font-size:13px;line-height:1.7;color:var(--mute);text-align:center;text-wrap:balance}
 kbd{font:inherit;color:var(--fg);border:1px solid var(--line);padding:0 5px;background:var(--btn)}
 #ov{position:fixed;inset:0;z-index:50;background:rgba(10,14,20,.66);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;-webkit-user-select:text;user-select:text}
@@ -134,8 +137,8 @@ const TRACKS={
   mika:{title:'バウムガイスト 〜 Verdant Phantasm',sub:'5面 ボス',b64:null,url:'bgm_verdant_phantasm.mp3',buf:null},
   stage2:{title:'虚空に響くセレナーデ',sub:'2面 道中',b64:null,url:'bgm_stage2.mp3',buf:null},
   stage3:{title:'石塊の見る夢',sub:'3面 道中',b64:null,url:'bgm_stage3.mp3',buf:null},
-  stage4:{title:'風渡る獣道',sub:'4面 道中',b64:null,url:'bgm_boss4.mp3',buf:null},
-  boss4:{title:'牙を剥く本能 〜 Wilde Jagd',sub:'4面 ボス',b64:null,url:'bgm_stage4.mp3',buf:null},
+  stage4:{title:'獣の領域',sub:'4面 道中',b64:null,url:'bgm_stage4.mp3',buf:null},
+  boss4:{title:'狩る者、狩られる者',sub:'4面 ボス',b64:null,url:'bgm_boss4.mp3',buf:null},
   stage6:{title:'戦場を照らす焔',sub:'6面 道中',b64:null,url:'bgm_stage6.mp3',buf:null},
   boss6:{title:'鋼鉄の王冠 〜 Hinter der Maske',sub:'6面 ボス',b64:null,url:'bgm_boss6.mp3',buf:null},
   boss3:{title:'砕けぬための闘争',sub:'3面 ボス',b64:null,url:'bgm_boss3.mp3',buf:null},
@@ -327,9 +330,9 @@ function haloSpr(c){
   const g=o.getContext('2d'),src=c.getContext('2d').getImageData(0,0,w,h).data,mask=new Uint8Array(W2*H2);
   for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(src[(y*w+x)*4+3]>110)mask[(y+pad)*W2+x+pad]=1;
   const id=g.createImageData(W2,H2),d=id.data;
-  for(let y=0;y<H2;y++)for(let x=0;x<W2;x++){if(mask[y*W2+x])continue;let hit=0;
-    for(let dy=-2;dy<=2&&!hit;dy++)for(let dx=-2;dx<=2;dx++){if(dx*dx+dy*dy>5)continue;const xx=x+dx,yy=y+dy;if(xx>=0&&yy>=0&&xx<W2&&yy<H2&&mask[yy*W2+xx]){hit=1;break;}}
-    if(hit){const k=(y*W2+x)*4;d[k]=255;d[k+1]=250;d[k+2]=235;d[k+3]=205;}}
+  for(let y=0;y<H2;y++)for(let x=0;x<W2;x++){if(mask[y*W2+x])continue;let near=0,far=0;
+    for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const q=dx*dx+dy*dy;if(q>5)continue;const xx=x+dx,yy=y+dy;if(xx>=0&&yy>=0&&xx<W2&&yy<H2&&mask[yy*W2+xx]){if(q<=2)near=1;else far=1;}}
+    const k=(y*W2+x)*4;if(near){d[k]=255;d[k+1]=250;d[k+2]=235;d[k+3]=225;}else if(far){d[k]=10;d[k+1]=24;d[k+2]=64;d[k+3]=200;}}
   g.putImageData(id,0,0);g.drawImage(c,pad,pad);o.lw=c.lw+pad*2/SC;o.lh=c.lh+pad*2/SC;return o;
 }
 const sprCache={};
@@ -1671,7 +1674,7 @@ function updBomb(){
 }
 function hitPlayer(){if(P.inv>0||P.dying>0)return;P.dying=9;sfx('hit');}
 function playerDie(){
-  P.dying=0;P.lives--;P.misses++;run.noMiss=false;if(boss&&boss.ph&&boss.ph.spell)boss.bonusOK=false;
+  hitT=30;P.dying=0;P.lives--;P.misses++;run.noMiss=false;if(boss&&boss.ph&&boss.ph.spell)boss.bonusOK=false;
   for(let i=0;i<26;i++){const a=rnd(0,TAU),s=rnd(1,4);parts.push({x:P.x,y:P.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:40,max:40,col:i%2?'#ffd7e0':'#fff',r:2.5});}
   if(mode==='game'){
     if(P.char==='gustav')P.an[0].lv=Math.max(0,P.an[0].lv-2);else P.an.forEach(a=>{if(a.lv>0){a.lv--;a.t=a.lv>0?ANIMA_T:0;}});
@@ -2214,6 +2217,7 @@ function drawPB(b){
 function drawPlayerFx(){
   const ch=CHARS[charIdx()],im=IMG[ch.spr];
   if(P.focus){ctx.save();ctx.translate(P.x,P.y);ctx.rotate(frame*0.04);ctx.strokeStyle='rgba(255,236,160,.6)';ctx.lineWidth=1;ctx.beginPath();for(let i=0;i<=6;i++){const a=i*TAU/6;ctx.lineTo(Math.cos(a)*22,Math.sin(a)*22);}ctx.stroke();ctx.restore();}
+  if(!(P.dying>0&&P.dying%2===0))glowDot(P.x,P.y-2,21,'#fff6c0',.32);
   if(!(P.dying>0&&P.dying%2===0)){ctx.save();if(P.inv>0&&P.bombT<=0&&(frame>>2)%2)ctx.globalAlpha=0.45;if(im)pxImg(im,P.x-im.width/2,P.y-im.height*0.58);ctx.restore();}
   if(P.char==='jinny'){ctx.save();ctx.globalCompositeOperation='lighter';for(const e of activeEls()){const o=P.opt[e];if(!o)continue;sdraw(glowSpr(ANIMA[e].col,15),o.x,o.y);}ctx.restore();}
   if(P.sh.on||P.sh.cool>0){
@@ -2361,6 +2365,7 @@ function drawField(){
   if(flashT>0){ctx.fillStyle='rgba(255,250,235,'+Math.min(.7,flashT/18)+')';ctx.fillRect(0,0,FW,FH);}
   drawShade();
   drawBossUI();
+  if(hitT>0){const a=hitT/30,g=ctx.createRadialGradient(FW/2,FH/2,FH*.22,FW/2,FH/2,FH*.78);g.addColorStop(0,'rgba(224,32,58,0)');g.addColorStop(1,'rgba(224,32,58,'+(.6*a)+')');ctx.fillStyle=g;ctx.fillRect(0,0,FW,FH);hitT--;}
   for(const q of pops){ctx.globalAlpha=Math.min(1,q.life/20);txt(q.text,q.x,q.y,q.size,q.col,'center',true,true);}
   ctx.globalAlpha=1;
   if(stage.card>0&&mode==='game'){
@@ -2380,27 +2385,40 @@ function orbHud(cx,cy,e,r){
   if(on&&P.char==='jinny'&&!P.freeze){ctx.strokeStyle='#c4373a';ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,r+2.6,-Math.PI/2,-Math.PI/2+TAU*clamp(a.t/ANIMA_T,0,1));ctx.stroke();}
   ctx.globalAlpha=1;
 }
+let uiLastStock=0,uiStockF=0,uiLastScore=0,uiScoreF=0,hitT=0;
+function uiTick(){const st=Math.floor(P.gauge/100);if(st>uiLastStock)uiStockF=26;uiLastStock=st;if(uiStockF>0)uiStockF--;
+  if(P.score>uiLastScore)uiScoreF=10;uiLastScore=P.score;if(uiScoreF>0)uiScoreF--;}
+const lowLife=()=>P.lives<=1;
+const heartCol=()=>(lowLife()&&(frame>>3)%2)?'#ff8a8a':'#c4373a';
 function drawHud(){
+  uiTick();
   ctx.fillStyle=SPR.paperPat;ctx.fillRect(0,FH,W,H-FH);ctx.fillStyle=C.ink2;ctx.fillRect(0,FH,W,2);ctx.fillStyle=C.gold;ctx.fillRect(0,FH+2,W,1);
-  txt(fmt(Math.max(P.score,0)),8,FH+14,14,C.ink,null,false,true);txt('Hi '+fmt(Math.max(hiscore,P.score)),150,FH+14,10,C.ink2);txt(dif.n+'('+dif.e+')',W-8,FH+14,10,dif.c,'right',false,true);
-  for(let i=0;i<Math.max(0,P.lives);i++)heart(14+i*13,FH+32,4.6,'#c4373a');
-  for(let i=0;i<5;i++){const f=clamp((P.gauge-i*100)/100,0,1),x=88+i*17;ctx.fillStyle='rgba(58,40,24,.25)';ctx.fillRect(x,FH+28,15,8);ctx.fillStyle='#d8a63a';ctx.fillRect(x,FH+28,15*f,8);ctx.strokeStyle=C.ink2;ctx.lineWidth=1;ctx.strokeRect(x+.5,FH+28.5,14,7);}
-  ctx.fillStyle='rgba(58,40,24,.25)';ctx.fillRect(190,FH+28,62,8);ctx.fillStyle=P.sh.cool>0?'#9a8a8a':'#4a9ed8';ctx.fillRect(190,FH+28,62*P.sh.e/100,8);ctx.strokeStyle=C.ink2;ctx.strokeRect(190.5,FH+28.5,61,7);
-  txt('盾',258,FH+32,11,C.ink2);txt('G '+fmt(P.graze),W-8,FH+32,11,C.ink2,'right');
+  txt(fmt(Math.max(P.score,0)),8,FH+14,14,uiScoreF>0?'#b8860b':C.ink,null,false,true);txt('Hi '+fmt(Math.max(hiscore,P.score)),150,FH+14,10,C.ink2);txt(dif.n+'('+dif.e+')',W-8,FH+14,10,dif.c,'right',false,true);
+  txt('残機',4,FH+32,10,C.crim,null,false,true);
+  for(let i=0;i<Math.max(0,P.lives);i++)heart(36+i*13,FH+32,4.6,heartCol());
+  if(lowLife()&&(frame>>3)%2)txt('!',38+Math.max(1,P.lives)*13,FH+32,13,'#e0203a',null,false,true);
+  txt('術',100,FH+32,10,'#8a6212',null,false,true);
+  for(let i=0;i<5;i++){const f=clamp((P.gauge-i*100)/100,0,1),x=112+i*17;ctx.fillStyle='rgba(58,40,24,.25)';ctx.fillRect(x,FH+28,15,8);ctx.fillStyle='#d8a63a';ctx.fillRect(x,FH+28,15*f,8);ctx.strokeStyle=C.ink2;ctx.lineWidth=1;ctx.strokeRect(x+.5,FH+28.5,14,7);}
+  if(uiStockF>0){ctx.fillStyle='rgba(255,255,255,'+uiStockF/40+')';ctx.fillRect(111,FH+27,87,10);}
+  txt('盾',206,FH+32,10,'#2a5a8a',null,false,true);
+  ctx.fillStyle='rgba(58,40,24,.25)';ctx.fillRect(218,FH+28,62,8);ctx.fillStyle=P.sh.cool>0?'#9a8a8a':'#4a9ed8';ctx.fillRect(218,FH+28,62*P.sh.e/100,8);ctx.strokeStyle=C.ink2;ctx.strokeRect(218.5,FH+28.5,61,7);
+  txt('グレイズ '+fmt(P.graze),W-6,FH+32,9,C.ink2,'right');
   if(P.char==='gustav'){orbHud(16,FH+51,0,7);txt('Lv '+P.an[0].lv+' / '+MAXLV_G+'  (時間切れなし)',32,FH+51,11,C.ink);}
-  else for(let e=0;e<6;e++){orbHud(16+e*36,FH+51,e,7);txt(P.an[e].lv?String(P.an[e].lv):'',27+e*36,FH+54,10,C.ink2);}
+  else{for(let e=0;e<6;e++){orbHud(16+e*36,FH+51,e,7);txt(P.an[e].lv?String(P.an[e].lv):'',27+e*36,FH+54,10,C.ink2);}txt('アニマ(数字＝強さ)',W-6,FH+52,9,C.ink2,'right');}
 }
 function drawPanel(){
   if(compact){drawHud();return;}
+  uiTick();
   const x0=PX+FW+24,x1=W-22;
   win(PX+FW+14,PY-6,W-(PX+FW+14)-12,FH+12,1,C.paper2);
   ftxt(dif.n+'('+dif.e+')',(x0+x1)/2,PY+22,16,dif.c,'center',false,true,x1-x0-4);rule(x0,x1,PY+40);
   txt('ハイスコア',x0,PY+60,12,C.ink2);txt(fmt(Math.max(hiscore,P.score)),x1,PY+77,15,C.ink,'right');
-  txt('スコア',x0,PY+102,12,C.ink2);txt(fmt(P.score),x1,PY+121,19,C.ink,'right',false,true);rule(x0,x1,PY+138);
-  txt('残機',x0,PY+160,13,C.crim,null,false,true);for(let i=0;i<Math.max(0,P.lives);i++)heart(x0+62+i*17,PY+160,6,'#c4373a');
-  txt(bn(),x0,PY+186,13,'#8a6212',null,false,true);
+  txt('スコア',x0,PY+102,12,C.ink2);txt(fmt(P.score),x1,PY+121,19,uiScoreF>0?'#b8860b':C.ink,'right',false,true);rule(x0,x1,PY+138);
+  txt('残機',x0,PY+160,13,C.crim,null,false,true);for(let i=0;i<Math.max(0,P.lives);i++)heart(x0+62+i*17,PY+160,6,heartCol());if(lowLife()&&(frame>>3)%2)txt('残りわずか！',x1,PY+160,11,'#e0203a','right',false,true);
+  txt(bn()+' '+Math.floor(P.gauge/100)+'/5',x0,PY+186,13,'#8a6212',null,false,true);
   for(let i=0;i<5;i++){const f=clamp((P.gauge-i*100)/100,0,1),x=x0+70+i*21;ctx.fillStyle='rgba(58,40,24,.25)';ctx.fillRect(x,PY+181,18,10);ctx.fillStyle='#d8a63a';ctx.fillRect(x,PY+181,18*f,10);ctx.strokeStyle=C.ink2;ctx.lineWidth=1;ctx.strokeRect(x+.5,PY+181.5,17,9);}
-  txt('盾',x0,PY+212,13,'#2a5a8a',null,false,true);
+  if(uiStockF>0){ctx.fillStyle='rgba(255,255,255,'+uiStockF/40+')';ctx.fillRect(x0+68,PY+179,109,14);}
+  txt('盾 '+Math.round(P.sh.e),x0,PY+212,13,'#2a5a8a',null,false,true);
   ctx.fillStyle='rgba(58,40,24,.25)';ctx.fillRect(x0+70,PY+207,88,10);ctx.fillStyle=P.sh.cool>0?'#9a8a8a':'#4a9ed8';ctx.fillRect(x0+70,PY+207,88*P.sh.e/100,10);ctx.strokeStyle=C.ink2;ctx.strokeRect(x0+70.5,PY+207.5,87,9);
   rule(x0,x1,PY+232);
   txt('アニマ',x0,PY+250,13,C.ink,null,false,true);txt(P.char==='gustav'?'時間切れなし':(P.freeze?'練習中は減りません':'時間で弱まる'),x1,PY+250,10,C.ink2,'right');
@@ -2918,7 +2936,7 @@ function openHelp(){
   if(!ov.hidden)return;
   if(state==='play')state='paused';
   const gi=P&&P.char==='gustav'?1:charI,bl=gi?BOMBS_G:BOMBS_J,cur=bombSel[gi]||0,me=CHARS[gi];
-  let h='<h2>ヘルプ  ('+me.n+')</h2><p class="mut" style="text-align:center">ボムの種類は自機選択画面で変えられます。</p><h3 style="margin:10px 0 2px;font-size:15px">術(ボム)</h3>';
+  let h='<h2>ヘルプ  ('+me.n+')</h2><p class="mut" style="text-align:center">ボムの種類は自機選択画面で変えられます。</p><h3 style="margin:10px 0 2px;font-size:15px">基本操作</h3><p style="font-size:13px;margin:4px 0">移動：矢印キー／WASD。スマホは画面をなぞる。<br>ショット：Zキー(長押し)。<br>術：Xキー／「術」ボタン。術ゲージ1枠(100)ぶんで1回使える。<br>盾：CキーかSpaceを押している間／「盾」ボタンを押している間。弾を防ぐけれど盾エネルギーが減り、0になると砕けて少しの間使えない。離している間はエネルギーが回復する。盾を使っている間は、術ゲージが少しずつ溜まる。<br>低速：Shiftキー／「低速」ボタン(押すたびに切替)。ゆっくり動け、自機の周りに輪が出て、当たり判定の赤い点が見やすくなる。<br>ポーズ：Pキー／「ポーズ」ボタン。<br>「一つ前に戻る」：プレイ中はポーズ、ポーズ中はプレイをやめて前の画面へ、メニューでは一つ前の画面へ戻る。「タイトルに戻る」はプレイ中は2回押しで戻る。</p><h3 style="margin:10px 0 2px;font-size:15px">画面の見方</h3><p style="font-size:13px;margin:4px 0">残機：ハート1つが残りの命。被弾すると1つ減る。<br>術：黄色い5つの枠が術ゲージ。1枠で術を1回使える。<br>盾：青いバーが盾エネルギー。<br>アニマ：属性のアイコン。数字は強さ(時間で弱まる)。<br>グレイズ：弾をかすめた回数。</p><h3 style="margin:10px 0 2px;font-size:15px">術(ボム)</h3>';
   bl.forEach((b,j)=>{h+='<p style="margin:4px 0"><b>'+(j===cur?'● ':'○ ')+b.nm+'</b> <span class="mut">'+b.en+(j===cur?'  (選択中)':'')+'</span><br><span style="font-size:13px">'+BMDESC[b.kind]+'</span></p>';});
   h+='<h3 style="margin:12px 0 2px;font-size:15px">ショット</h3>';
   if(gi===1)h+='<p style="font-size:13px;margin:4px 0">鋼と炎の二刀から波動を放つ。炎のアニマ(最大Lv6)でショットが強くなる。盾を解除すると、炎のアニマを1つ消費して炎の波動を放つ。</p>';
@@ -2938,6 +2956,9 @@ document.getElementById('bSnd').addEventListener('pointerdown',e=>{e.preventDefa
 })();
 const bSh=document.getElementById('bShield');
 bSh.addEventListener('pointerdown',e=>{e.preventDefault();audioInit();shieldBtn=true;try{bSh.setPointerCapture(e.pointerId);}catch(_){}});
+(function(){const bb=document.getElementById('bBomb');
+  [bSh,bb].forEach(b=>{b.addEventListener('pointerdown',()=>b.classList.add('on'));['pointerup','pointercancel','lostpointercapture','pointerleave'].forEach(t=>b.addEventListener(t,()=>b.classList.remove('on')));});
+  setInterval(()=>{try{bb.classList.toggle('rdy',state==='play'&&!!P&&P.gauge>=100&&!dlg);}catch(e){}},150);})();
 const shUp=()=>{shieldBtn=false;};bSh.addEventListener('pointerup',shUp);bSh.addEventListener('pointercancel',shUp);bSh.addEventListener('lostpointercapture',shUp);
 
 for(let i=0;i<40;i++)snow.push({x:rnd(0,FW),y:rnd(0,FH),s:rnd(.4,1.4),p:rnd(0,100)});
