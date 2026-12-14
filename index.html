@@ -1352,6 +1352,7 @@ const AD_LINKS=[{x:FW/2-140,y:150,w:280,h:34,s:'ボンちゃんの小さな博�
  {x:FW/2-140,y:196,w:136,h:30,s:'X @BON_CREATIONS',u:'https://x.com/BON_CREATIONS',c:'#3a4a5c'},
  {x:FW/2+4,y:196,w:136,h:30,s:'Instagram',u:'https://www.instagram.com/bon__creations/',c:'#b84a7a'}];
 const TITLE_LINK={x:6,y:34,w:88,h:20,u:'https://bon-creations.github.io/museum/'};
+const TITLE_LINK2={x:compact?98:6,y:compact?34:58,w:128,h:20,u:'https://bon-creations.github.io/museum/novel_bondail.html'};
 function openLink(u){try{window.open(u,'_blank','noopener');}catch(e){}}
 function drawBonOverlay(){
   if(stage.s==='bonAd'){const k=stage.ec,a=Math.min(1,k/40);
@@ -2513,6 +2514,7 @@ function drawTitle(){
     if(msgT>0){const a=Math.min(1,msgT/20);ctx.save();ctx.globalAlpha=a;win(W/2-170,TITLE_Y+TROWS*TDY+4,340,34,.97);txt(msg,W/2,TITLE_Y+TROWS*TDY+21,12,C.ink,'center');ctx.restore();}
     drawNews();if(!(msgT>0)&&menuSel===8)drawDiffDesc(TITLE_Y+TROWS*TDY+4);
     ctx.save();win(TITLE_LINK.x,TITLE_LINK.y,TITLE_LINK.w,TITLE_LINK.h,.92);txt('▶ BON博物館',TITLE_LINK.x+TITLE_LINK.w/2,TITLE_LINK.y+TITLE_LINK.h/2+1,10,C.ink,'center');ctx.restore();
+    ctx.save();win(TITLE_LINK2.x,TITLE_LINK2.y,TITLE_LINK2.w,TITLE_LINK2.h,.92);txt('▶ 後日談小説を読む',TITLE_LINK2.x+TITLE_LINK2.w/2,TITLE_LINK2.y+TITLE_LINK2.h/2+1,10,C.ink,'center');ctx.restore();
     ctx.save();win(GEAR.x,GEAR.y,GEAR.w,GEAR.h,.92);txt('⚙ 設定'+(compact?'':' (O)'),GEAR.x+GEAR.w/2,GEAR.y+GEAR.h/2+1,11,C.ink,'center');ctx.restore();
     if(ACCT)txt('アニマ No.'+ACCT.id,8,DEV?24:10,10,'#1f4a2a');
   }else{
@@ -2847,6 +2849,7 @@ addEventListener('blur',()=>{for(const k in keys)keys[k]=false;touch.on=false;mo
 function toCanvas(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height};}
 function menuTap(p){
   if(state==='title'&&inR(p,TITLE_LINK)){openLink(TITLE_LINK.u);sfx('ok');return;}
+  if(state==='title'&&inR(p,TITLE_LINK2)){openLink(TITLE_LINK2.u);sfx('ok');return;}
   if(state==='title'){
     if(p.x>=GEAR.x&&p.x<=GEAR.x+GEAR.w&&p.y>=GEAR.y&&p.y<=GEAR.y+GEAR.h){openSettings();return;}
     if(inJinnyHead(p)){if(devOK())setDev(!DEV);else openDevPrompt();return;}
