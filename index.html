@@ -223,7 +223,7 @@ const CHARS=[
  {id:'gustav',n:'グスタフ',tag:'上級者向け',spr:'gustav',por:'gustav_portrait',face:'face_gustav',
   desc:['鋼と炎、二刀から放つ波動','範囲は狭いが火力が高い','落ちるアニマは炎だけ。強化は時間で切れない','術は斬りつけ攻撃']},
 ];
-const HIDE_G=true;const TRIAL=false,LAST=TRIAL?3:7;
+const HIDE_G=true;const TRIAL=false,LAST=TRIAL?3:6;
 let charI=0,pending={mode:'game'},reach=1,stSel=0;let gClear=false;try{gClear=localStorage.getItem('megalith-gclear')==='1';}catch(e){}
 const gOK=()=>!HIDE_G&&((!TRIAL&&gClear)||(typeof devOK==='function'&&devOK()));
 try{charI=(+localStorage.getItem('megalith-char')===1&&gClear&&!HIDE_G)?1:0;}catch(e){}
@@ -1983,7 +1983,7 @@ function updPlay(){
     if(stage.bt%3===0){const a=rnd(0,TAU),s=rnd(1,4);parts.push({x:b.x+rnd(-20,20),y:b.y+rnd(-30,30),vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:36,max:36,col:['#bfe6ff','#ff6a6a','#fff'][stage.bt%9/3|0],r:3});}
     if(stage.bt===100){flashT=18;sfx('bomb');}
     if(stage.bt>=30&&stage.bt<125&&stage.bt%2===0){for(let k=0;k<3;k++)parts.push({x:b.x+rnd(-18,18),y:b.y+rnd(-28,28),vx:rnd(-1,1),vy:rnd(-1,1),life:70,max:70,col:bd.col,r:2.2,add:true,pull:[FW/2,-30]});}
-    if(stage.bt===125&&stageNo===6&&mode==='game'&&!RUSH){const af6=AFTER[5];if(af6){stage.s='dlg2';startDlg(af6[P.char],startStage2);}else startStage2();return;}
+    if(stage.bt===125&&stageNo===6&&LAST>=7&&mode==='game'&&!RUSH){const af6=AFTER[5];if(af6){stage.s='dlg2';startDlg(af6[P.char],startStage2);}else startStage2();return;}
     if(stage.bt===125&&mode==='bonsp'&&!bonPrac()){stage.s='dlg2';startDlg(BONT.end,()=>{stage.s='bonEnd';stage.ec=0;});}
     else if(stage.bt===125){const af=mode==='game'&&!RUSH&&AFTER[stageNo-1];if(af){stage.s='dlg2';startDlg(af[P.char],finishStage);}else finishStage();}
   }
@@ -2482,7 +2482,7 @@ function drawTitleBase(bg2){
   if(!bg2)drawArtLogo(W/2,compact?58:6,compact?250:270);else drawLogo(W/2,2,compact?270:250);
   win(W/2-100,H-30,200,22,0.95);ctx.save();ctx.font="700 13px 'Noto Sans JP','Hiragino Kaku Gothic ProN','Meiryo',sans-serif";ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#000';ctx.fillText('サガ フロンティア2 二次創作',W/2,H-18.5);ctx.restore();
 }
-const NEWS=TRIAL?[['2026/11/10','体験版を公開。1〜3面(ジニー)を遊べます。'],['2026/11/23','この物語の舞台は、外の世界から隔たれた島「ボンダイル」です。']]:[['2026/10/15','制作開始。'],['2026/10/16','1面まで解放。音楽鑑賞を追加。'],['2026/10/17','2面まで解放。ライフがドロップするようになった。'],['2026/10/18','3面を追加。音の空間に作者コメントを追加。'],['2026/10/19','4〜6面を追加。難易度名の変更、タイクーン級の追加、術の激化版を追加。'],['2026/10/20','ルーキー級(Easy)は何度でもコンティニュー可能に(スコア-10%)。1〜5面の道中に中ボスが登場(ボス本戦とは別の弾幕)。1面は氷・3面は岩の弾幕の道中に。ボスの体力を調整。自機の当たり判定を常時表示。ジニーの立ち絵を追加。スコアアタックモード(ボス戦のみ・終了後に名前を登録)を追加。アニマの記憶からオンライン項目を削除。タイムアタックを追加(スコアアタック内で切替・名前登録可)。出会ったボスにトーワ・ミカ・サルゴン・偽ギュスターヴの紹介を追加。立ち絵・ドット絵を更新(偽ギュスターヴも追加)。'],['2026/10/26','自機選択でボムを選べるように(アニマの奔流/ナイツ・オブ・アニマ)。ジニーはボム使用時に頭上へアニマが出現。ボス戦中・撃破時にもアニマが出現し、ルーキー・ヴィジランツ級では所持していないアニマを優先。中ボスは登場後すぐ術を使う。樹のショットを持続型に変更。敵弾に縁取りを追加し、3面の背景を調整。出会ったボス・術練習に中ボスの術を追加。技詳細で前後の技へ移動できるように(矢印/スワイプ)。4〜6面の会話を追加。'],['2026/11/23','この物語の舞台は、外の世界から隔たれた島「ボンダイル」です。'],['2026/12/14','本編を公開。全7面(ジニー)を遊べます。']];
+const NEWS=TRIAL?[['2026/11/10','体験版を公開。1〜3面(ジニー)を遊べます。'],['2026/11/23','この物語の舞台は、外の世界から隔たれた島「ボンダイル」です。']]:[['2026/10/15','制作開始。'],['2026/10/16','1面まで解放。音楽鑑賞を追加。'],['2026/10/17','2面まで解放。ライフがドロップするようになった。'],['2026/10/18','3面を追加。音の空間に作者コメントを追加。'],['2026/10/19','4〜6面を追加。難易度名の変更、タイクーン級の追加、術の激化版を追加。'],['2026/10/20','ルーキー級(Easy)は何度でもコンティニュー可能に(スコア-10%)。1〜5面の道中に中ボスが登場(ボス本戦とは別の弾幕)。1面は氷・3面は岩の弾幕の道中に。ボスの体力を調整。自機の当たり判定を常時表示。ジニーの立ち絵を追加。スコアアタックモード(ボス戦のみ・終了後に名前を登録)を追加。アニマの記憶からオンライン項目を削除。タイムアタックを追加(スコアアタック内で切替・名前登録可)。出会ったボスにトーワ・ミカ・サルゴン・偽ギュスターヴの紹介を追加。立ち絵・ドット絵を更新(偽ギュスターヴも追加)。'],['2026/10/26','自機選択でボムを選べるように(アニマの奔流/ナイツ・オブ・アニマ)。ジニーはボム使用時に頭上へアニマが出現。ボス戦中・撃破時にもアニマが出現し、ルーキー・ヴィジランツ級では所持していないアニマを優先。中ボスは登場後すぐ術を使う。樹のショットを持続型に変更。敵弾に縁取りを追加し、3面の背景を調整。出会ったボス・術練習に中ボスの術を追加。技詳細で前後の技へ移動できるように(矢印/スワイプ)。4〜6面の会話を追加。'],['2026/11/23','この物語の舞台は、外の世界から隔たれた島「ボンダイル」です。'],['2026/12/14','本編を公開。全6面(ジニー)を遊べます。']];
 const NEWS_R={x:W/2-170,w:340,y:compact?412:376,h:compact?96:100};
 let newsY=0,newsMax=0,newsDrag=null;
 const inNews=p=>p.x>=NEWS_R.x&&p.x<=NEWS_R.x+NEWS_R.w&&p.y>=NEWS_R.y&&p.y<=NEWS_R.y+NEWS_R.h;
