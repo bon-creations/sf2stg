@@ -66,6 +66,8 @@ kbd{font:inherit;color:var(--fg);border:1px solid var(--line);padding:0 5px;back
 #ovc td{padding:2px 4px;border-bottom:1px dotted rgba(58,40,24,.35)}
 #ovc td.n{text-align:right;width:2em}#ovc td.s{text-align:right;font-variant-numeric:tabular-nums}
 body.swap #bar{flex-direction:row-reverse}
+#bar button{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;transition:transform .06s,filter .06s}
+#bar button:active{transform:scale(.95);filter:brightness(1.35)}
 </style>
 
 <div id="ov" hidden><div id="ovc"></div></div>
@@ -2551,7 +2553,7 @@ function drawTitle(){
     const labels=[reachMax()>1?'ステージを選んで始める':'新しく始める','術練習','スコアアタック','音の空間','世界観解説・システムについて','出会ったボス','アニマの記憶','BON SPECIAL','難易度'];
     win(W/2-146,TITLE_Y-TDY/2-6,292,TROWS*TDY+12,0.96);
     labels.forEach((s,i)=>{const y=TITLE_Y+i*TDY,on=i===menuSel;
-      if(on){ctx.fillStyle='rgba(184,137,46,.28)';ctx.fillRect(W/2-132,y-TDY/2+2,264,TDY-4);txt('▶',W/2-124,y,12,C.crim);}
+      if(on){ctx.fillStyle='rgba(184,137,46,'+(.24+.1*Math.sin(frame/9)).toFixed(3)+')';ctx.fillRect(W/2-132,y-TDY/2+2,264,TDY-4);txt('▶',W/2-124+Math.round(Math.sin(frame/9)*1.5),y,12,C.crim);}
       if(i===8){drawDiffSel(y,on,W/2-100,W/2+36);}else{
         ftxt(s,W/2+(i===3&&!musicUnlocked?-14:6),y,i===3&&!musicUnlocked?14:16,on?C.ink:C.ink2,'center',false,on,250);
         if(i===3&&!musicUnlocked)chip(W/2+80,y,44,16,'未開放','#8a7a66',10);
@@ -2759,6 +2761,7 @@ function drawIntro(){
 }
 function drawOverlay(){
   const cx=PX+FW/2;
+  if(state==='play'&&P&&mode==='game'&&P.lives<=1&&P.lives>0&&!(dlg)){const a=.16+.1*Math.sin(frame/7);ctx.save();ctx.beginPath();ctx.rect(PX,PY,FW,FH);ctx.clip();const g=ctx.createRadialGradient(cx,PY+FH/2,FH*.38,cx,PY+FH/2,FH*.75);g.addColorStop(0,'rgba(200,30,40,0)');g.addColorStop(1,'rgba(200,30,40,'+a.toFixed(3)+')');ctx.fillStyle=g;ctx.fillRect(PX,PY,FW,FH);ctx.restore();}
   if(state==='paused'){
     ctx.fillStyle='rgba(10,10,24,.5)';ctx.fillRect(PX,PY,FW,FH);win(cx-140,PY+120,280,200,0.97);
     txt('ポーズ',cx,PY+156,26,C.ink,'center',false,true);rule(cx-110,cx+110,PY+176);
@@ -2985,7 +2988,7 @@ if(compact){
   document.addEventListener('pointerup',dEnd);document.addEventListener('pointercancel',dEnd);
 }
 document.getElementById('bFocus').onclick=function(){focusBtn=!focusBtn;this.setAttribute('aria-pressed',focusBtn);};
-document.getElementById('bBomb').addEventListener('pointerdown',e=>{e.preventDefault();audioInit();pressed.Bomb=true;});
+document.getElementById('bBomb').addEventListener('pointerdown',e=>{e.preventDefault();audioInit();pressed.Bomb=true;try{navigator.vibrate&&navigator.vibrate(12);}catch(_){}});
 const SHOTHELP=[['火','ストレート','正面へ一直線。連射が速く、正面の敵に強い。'],['水','追尾','近くの敵へ曲がりながら飛ぶ。追う敵がいなくても前へ進む。'],['樹','持続','命中地点に短時間とどまる攻撃範囲を作り、範囲内の敵に連続ダメージ。'],['石','炸裂','命中または一定距離で炸裂し、石片を周囲へ飛ばす。'],['音','拡散','前方へ扇状に広がる。複数の敵や広い範囲に向く。'],['獣','貫通','敵を貫通して複数の敵を一列に攻撃する。']];
 function openHelp(){
   if(!ov.hidden)return;
