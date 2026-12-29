@@ -2760,12 +2760,14 @@ function drawIntro(){
 function drawOverlay(){
   const cx=PX+FW/2;
   if(state==='paused'){
-    ctx.fillStyle='rgba(10,10,24,.5)';ctx.fillRect(PX,PY,FW,FH);win(cx-130,PY+150,260,130,0.97);
-    txt('ポーズ',cx,PY+192,26,C.ink,'center',false,true);txt('Z / タップ:再開',cx,PY+232,13,C.ink2,'center');txt('Q:タイトルへ',cx,PY+254,13,C.ink2,'center');
+    ctx.fillStyle='rgba(10,10,24,.5)';ctx.fillRect(PX,PY,FW,FH);win(cx-140,PY+120,280,200,0.97);
+    txt('ポーズ',cx,PY+156,26,C.ink,'center',false,true);rule(cx-110,cx+110,PY+176);
+    if(mode==='game'&&P){txt(dif.n+'  /  Stage '+SNUM[stageNo-1],cx,PY+198,13,C.ink,'center',false,true);txt('スコア '+fmt(P.score),cx,PY+220,13,C.ink2,'center');txt('残機 '+Math.max(0,P.lives)+'   グレイズ '+(P.graze|0),cx,PY+240,12,C.ink2,'center');}
+    txt('Z / タップ:再開',cx,PY+274,13,C.ink,'center',false,true);txt(compact?'下のボタン:ヘルプ・全画面・タイトルへ':'Q:タイトルへ   H:ヘルプ   F:全画面',cx,PY+298,11,C.ink2,'center');
   }else if(state==='over'){
     ctx.fillStyle='rgba(30,6,10,.6)';ctx.fillRect(PX,PY,FW,FH);win(cx-150,PY+140,300,170,0.97);
     if(mode==='game')drawShareBtn(cx+150-92,PY+144);
-    txt('GAME OVER',cx,PY+180,30,C.crim,'center',false,true);txt('スコア  '+fmt(P.score),cx,PY+228,16,C.ink,'center');if(SA&&!TA)txt(saNew?'スコアアタック ベスト更新！':'ベスト '+fmt(saGet(saKey())),cx,PY+250,12,saNew?'#a8322f':C.ink2,'center',false,true);txt('Z / タップ:'+(SA?'戻る':'タイトルへ'),cx,PY+280,13,C.ink2,'center');
+    txt('GAME OVER',cx,PY+180,30,C.crim,'center',false,true);txt('スコア  '+fmt(P.score),cx,PY+224,16,C.ink,'center');if(mode==='game'&&!SA)txt(dif.n+'  /  Stage '+SNUM[stageNo-1]+'  /  ハイスコア '+fmt(Math.max(hiscore,P.score)),cx,PY+246,11,C.ink2,'center');if(SA&&!TA)txt(saNew?'スコアアタック ベスト更新！':'ベスト '+fmt(saGet(saKey())),cx,PY+250,12,saNew?'#a8322f':C.ink2,'center',false,true);txt('Z / タップ:'+(SA?'戻る':'タイトルへ'),cx,PY+280,13,C.ink2,'center');
   }else if(state==='clear'&&result){
     ctx.fillStyle='rgba(10,12,30,.55)';ctx.fillRect(PX,PY,FW,FH);win(PX+14,PY+40,FW-28,FH-80,0.98);
     if(mode==='game')drawShareBtn(PX+FW-106,PY+46);
@@ -2774,7 +2776,7 @@ function drawOverlay(){
     for(const r of result.rows){txt(r[0],xl,y,14,C.ink2);txt(fmt(r[1]),xr,y,14,C.ink,'right');y+=26;}
     y+=6;txt('秘'+wd()+'を破った数',xl,y,14,C.ink2);txt(String(result.captured),xr,y,14,C.ink,'right');y+=26;
     txt('被弾',xl,y,14,C.ink2);txt(String(result.misses),xr,y,14,C.crim,'right');y+=34;
-    if(mode==='game'){txt('合計',xl,y,16,C.ink,null,false,true);txt(fmt(P.score),xr,y,19,C.ink,'right',false,true);y+=28;if(P.score>=hiscore&&P.score>0)txt('ハイスコア更新！',cx,y,13,C.crim,'center',false,true);y+=22;}
+    if(mode==='game'){txt('合計',xl,y,16,C.ink,null,false,true);txt(fmt(P.score),xr,y,19,C.ink,'right',false,true);y+=28;if(P.score>=hiscore&&P.score>0)txt('ハイスコア更新！',cx,y,13,C.crim,'center',false,true);else txt(dif.n+'  ハイスコア '+fmt(hiscore),cx,y,11,C.ink2,'center');y+=22;}
     if(result.note)txt(result.note,cx,y,13,'#8a6212','center',false,true);
     txt(result.next?'Z / タップ:次の面へ':'Z / タップ:タイトルへ',cx,PY+FH-57,13,C.ink2,'center');
   }
