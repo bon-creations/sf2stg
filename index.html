@@ -2355,7 +2355,7 @@ function drawBossUI(){
   const b=boss;if(!b||b.pi<0)return;const ph=b.ph;
   if(!b.dead){
     const bx0=Math.max(46,8+bonName().length*12+6),bw0=FW-82-bx0;ctx.fillStyle='rgba(20,34,46,.75)';ctx.fillRect(bx0,7,bw0,8);ctx.strokeStyle=C.goldL;ctx.lineWidth=1;ctx.strokeRect(bx0+.5,7.5,bw0-1,7);
-    ctx.fillStyle=b.dispHp<0.2?'#e08a4a':'#c4373a';ctx.fillRect(bx0+2,9,(bw0-4)*clamp(b.dispHp,0,1),4);
+    {const lowP=b.dispHp<0.2;ctx.fillStyle=lowP?(Math.sin(frame/5)>0?'#f0a060':'#e08a4a'):'#c4373a';const hw_=(bw0-4)*clamp(b.dispHp,0,1);ctx.fillRect(bx0+2,9,hw_,4);ctx.fillStyle='rgba(255,255,255,.28)';ctx.fillRect(bx0+2,9,hw_,1);}
     txt(bonName(),8,11,12,'#fff',null,true,true);
     const left=phases.length-1-b.pi;for(let i=0;i<left;i++)gem(14+i*11,27,4.5,'#d8483e');
     const sec=Math.max(0,Math.ceil(b.timer/60));txt(String(sec).padStart(2,'0'),FW-8,26,sec<=10?26:20,sec<=10?'#ff9a8a':'#fff','right',true,true);
