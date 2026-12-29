@@ -102,7 +102,7 @@ const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 cv.width=W*SC;cv.height=H*SC;
 document.getElementById('wrap').style.setProperty('--ar',String(W/H));
 const FONT="'Klee One','Yomogi','Zen Kurenaido','Hiragino Maru Gothic ProN','Yu Mincho','Noto Serif JP',serif";
-const C={ink:'#3a2818',ink2:'#6b4a2a',paper:'#f0e4c4',paper2:'#e4d3a6',paper3:'#d3bc84',gold:'#b8892e',goldL:'#ecd073',crim:'#a8322f'};
+const C={ink:'#3a2818',ink2:'#573a1d',paper:'#f0e4c4',paper2:'#e4d3a6',paper3:'#d3bc84',gold:'#b8892e',goldL:'#ecd073',crim:'#a8322f'};
 const rnd=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 const fmt=n=>String(Math.max(0,Math.floor(n))).replace(/\B(?=(\d{3})+(?!\d))/g,',');
@@ -248,7 +248,7 @@ function drawStageSel(){const n=reachMax(),RH=compact?40:40,x=W/2-150,y0=compact
   const RS=saMode&&rushMode;
   for(let i=0;i<ROWS;i++){if(RS&&i>0)continue;const y=y0+72+i*RH,ok=i<n,on=i===stSel&&ok;
     if(on){ctx.fillStyle='rgba(184,137,46,.28)';ctx.fillRect(x+8,y-RH/2+3,284,RH-6);txt('▶',x+18,y,12,C.crim);}
-    if(!saMode&&ok){const t_=clrText(i+1);if(t_)txt(t_,x+130,y+13,9,C.crim,null);}
+    if(!saMode&&ok){const t_=clrText(i+1);if(t_)txt(t_,x+130,y+13,10,C.crim,null);}
     if(RS){txt('Stage 1〜'+reachMax(),x+48,y,14,C.ink,null,false,true);txt('ボスラッシュ',x+160,y,14,C.ink,null,false,true);}else{txt('Stage '+(i+1),x+48,y,14,ok?(on?C.ink:C.ink2):'#a89a84',null,false,on);txt(ok?BOSSES[i].stageName:'？？？',x+130,y,14,ok?(on?C.ink:C.ink2):'#a89a84',null,false,on);}
     if(saMode&&ok&&RS){const b=saGetKey(diffI+'_R');txt(b?fmt(b):'--',x+288,y,10,C.ink2,'right');}else if(saMode&&ok){const b=taMode?taGet(diffI+'_'+(i+1)):(()=>{try{return (JSON.parse(localStorage.getItem('megalith-sa')||'{}'))[diffI+'_'+(i+1)]||0;}catch(e){return 0;}})();txt(b?(taMode?fmtT(b):fmt(b)):'--',x+288,y,10,C.ink2,'right');}}
   if(saMode){txt(rushMode?'解放済みのボスと連戦・残機3・ノーコンティニュー':taMode?'ボスを倒すまでの時間を競う・残機3':'ボス戦のみ・残機3・コンティニューなし',W/2,y0+h-24,10,C.ink2,'center');txt(compact?'上のタイトルをタップで切替':'←→:スコア / タイム / ラッシュ切替',W/2,y0+h-10,10,C.crim,'center');}
@@ -2442,18 +2442,18 @@ const heartCol=()=>(lowLife()&&(frame>>3)%2)?'#ff8a8a':'#c4373a';
 function drawHud(){
   uiTick();
   ctx.fillStyle=SPR.paperPat;ctx.fillRect(0,FH,W,H-FH);ctx.fillStyle=C.ink2;ctx.fillRect(0,FH,W,2);ctx.fillStyle=C.gold;ctx.fillRect(0,FH+2,W,1);
-  txt(fmt(Math.max(P.score,0)),8,FH+14,14,uiScoreF>0?'#b8860b':C.ink,null,false,true);txt('Hi '+fmt(Math.max(hiscore,P.score)),150,FH+14,10,C.ink2);txt(dif.n+'('+dif.e+')',W-8,FH+14,10,dif.c,'right',false,true);
-  txt('残機',4,FH+32,10,C.crim,null,false,true);
+  txt(fmt(Math.max(P.score,0)),8,FH+14,14,uiScoreF>0?'#b8860b':C.ink,null,false,true);txt('Hi '+fmt(Math.max(hiscore,P.score)),140,FH+14,11,C.ink2);txt(dif.n+'('+dif.e+')',W-8,FH+14,11,dif.c,'right',false,true);
+  txt('残機',4,FH+32,11,C.crim,null,false,true);
   for(let i=0;i<Math.max(0,P.lives);i++)heart(36+i*13,FH+32,4.6,heartCol());
   if(lowLife()&&(frame>>3)%2)txt('!',38+Math.max(1,P.lives)*13,FH+32,13,'#e0203a',null,false,true);
-  txt('術',100,FH+32,10,'#8a6212',null,false,true);
+  txt('術',100,FH+32,12,'#8a6212',null,false,true);
   for(let i=0;i<5;i++){const f=clamp((P.gauge-i*100)/100,0,1),x=112+i*17;ctx.fillStyle='rgba(58,40,24,.25)';ctx.fillRect(x,FH+28,15,8);ctx.fillStyle='#d8a63a';ctx.fillRect(x,FH+28,15*f,8);ctx.strokeStyle=C.ink2;ctx.lineWidth=1;ctx.strokeRect(x+.5,FH+28.5,14,7);}
   if(uiStockF>0){ctx.fillStyle='rgba(255,255,255,'+uiStockF/40+')';ctx.fillRect(111,FH+27,87,10);}
-  txt('盾',206,FH+32,10,'#2a5a8a',null,false,true);
+  txt('盾',206,FH+32,12,'#2a5a8a',null,false,true);
   ctx.fillStyle='rgba(58,40,24,.25)';ctx.fillRect(218,FH+28,62,8);ctx.fillStyle=P.sh.cool>0?'#9a8a8a':'#4a9ed8';ctx.fillRect(218,FH+28,62*P.sh.e/100,8);ctx.strokeStyle=C.ink2;ctx.strokeRect(218.5,FH+28.5,61,7);
-  txt('グレイズ '+fmt(P.graze),W-6,FH+32,9,C.ink2,'right');
+  txt('グレイズ '+fmt(P.graze),W-6,FH+32,11,C.ink2,'right');
   if(P.char==='gustav'){orbHud(16,FH+51,0,7);txt('Lv '+P.an[0].lv+' / '+MAXLV_G+'  (時間切れなし)',32,FH+51,11,C.ink);}
-  else{for(let e=0;e<6;e++){orbHud(16+e*36,FH+51,e,7);txt(P.an[e].lv?String(P.an[e].lv):'',27+e*36,FH+54,10,C.ink2);}txt('アニマ(数字＝強さ)',W-6,FH+52,9,C.ink2,'right');}
+  else{for(let e=0;e<6;e++){orbHud(16+e*36,FH+51,e,7);txt(P.an[e].lv?String(P.an[e].lv):'',27+e*36,FH+54,12,C.ink,null,false,true);}txt('アニマ(数字＝強さ)',W-6,FH+52,10,C.ink2,'right');}
 }
 function drawPanel(){
   if(compact){drawHud();return;}
@@ -2461,8 +2461,8 @@ function drawPanel(){
   const x0=PX+FW+24,x1=W-22;
   win(PX+FW+14,PY-6,W-(PX+FW+14)-12,FH+12,1,C.paper2);
   ftxt(dif.n+'('+dif.e+')',(x0+x1)/2,PY+22,16,dif.c,'center',false,true,x1-x0-4);rule(x0,x1,PY+40);
-  txt('ハイスコア',x0,PY+60,12,C.ink2);txt(fmt(Math.max(hiscore,P.score)),x1,PY+77,15,C.ink,'right');
-  txt('スコア',x0,PY+102,12,C.ink2);txt(fmt(P.score),x1,PY+121,19,uiScoreF>0?'#b8860b':C.ink,'right',false,true);rule(x0,x1,PY+138);
+  txt('ハイスコア',x0,PY+60,13,C.ink2);txt(fmt(Math.max(hiscore,P.score)),x1,PY+77,15,C.ink,'right');
+  txt('スコア',x0,PY+102,13,C.ink2);txt(fmt(P.score),x1,PY+121,19,uiScoreF>0?'#b8860b':C.ink,'right',false,true);rule(x0,x1,PY+138);
   txt('残機',x0,PY+160,13,C.crim,null,false,true);for(let i=0;i<Math.max(0,P.lives);i++)heart(x0+62+i*17,PY+160,6,heartCol());if(lowLife()&&(frame>>3)%2)txt('残りわずか！',x1,PY+160,11,'#e0203a','right',false,true);
   txt(bn()+' '+Math.floor(P.gauge/100)+'/5',x0,PY+186,13,'#8a6212',null,false,true);
   for(let i=0;i<5;i++){const f=clamp((P.gauge-i*100)/100,0,1),x=x0+70+i*21;ctx.fillStyle='rgba(58,40,24,.25)';ctx.fillRect(x,PY+181,18,10);ctx.fillStyle='#d8a63a';ctx.fillRect(x,PY+181,18*f,10);ctx.strokeStyle=C.ink2;ctx.lineWidth=1;ctx.strokeRect(x+.5,PY+181.5,17,9);}
@@ -2470,11 +2470,11 @@ function drawPanel(){
   txt('盾 '+Math.round(P.sh.e),x0,PY+212,13,'#2a5a8a',null,false,true);
   ctx.fillStyle='rgba(58,40,24,.25)';ctx.fillRect(x0+70,PY+207,88,10);ctx.fillStyle=P.sh.cool>0?'#9a8a8a':'#4a9ed8';ctx.fillRect(x0+70,PY+207,88*P.sh.e/100,10);ctx.strokeStyle=C.ink2;ctx.strokeRect(x0+70.5,PY+207.5,87,9);
   rule(x0,x1,PY+232);
-  txt('アニマ',x0,PY+250,13,C.ink,null,false,true);txt(P.char==='gustav'?'時間切れなし':(P.freeze?'練習中は減りません':'時間で弱まる'),x1,PY+250,10,C.ink2,'right');
-  for(let e=0;e<6;e++){const cx=x0+10+e*((x1-x0-20)/5);orbHud(cx,PY+276,e,8);txt(P.an[e].lv?'Lv'+P.an[e].lv:'-',cx,PY+296,10,P.an[e].lv?C.ink:C.ink2,'center');}
+  txt('アニマ',x0,PY+250,13,C.ink,null,false,true);txt(P.char==='gustav'?'時間切れなし':(P.freeze?'練習中は減りません':'時間で弱まる'),x1,PY+250,11,C.ink2,'right');
+  for(let e=0;e<6;e++){const cx=x0+10+e*((x1-x0-20)/5);orbHud(cx,PY+276,e,8);txt(P.an[e].lv?'Lv'+P.an[e].lv:'-',cx,PY+296,11,P.an[e].lv?C.ink:C.ink2,'center',false,!!P.an[e].lv);}
   rule(x0,x1,PY+312);
-  txt('グレイズ',x0,PY+332,12,C.ink2);txt(fmt(P.graze),x1,PY+332,14,C.ink,'right');
-  txt('ポイント',x0,PY+354,12,C.ink2);txt(fmt(P.points),x1,PY+354,14,C.ink,'right');
+  txt('グレイズ',x0,PY+332,13,C.ink2);txt(fmt(P.graze),x1,PY+332,14,C.ink,'right');
+  txt('ポイント',x0,PY+354,13,C.ink2);txt(fmt(P.points),x1,PY+354,14,C.ink,'right');
   const pim=IMG[CHARS[charIdx()].por];if(pim){const k=.33;ctx.drawImage(pim,(x0+x1)/2-pim.width*k/2,PY+FH+6-pim.height*k-4,pim.width*k,pim.height*k);}
 }
 let tPrev='',tL='player',tR='boss';const SILC={};
