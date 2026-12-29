@@ -65,6 +65,7 @@ kbd{font:inherit;color:var(--fg);border:1px solid var(--line);padding:0 5px;back
 #ovc table{width:100%;border-collapse:collapse;font-size:13px}
 #ovc td{padding:2px 4px;border-bottom:1px dotted rgba(58,40,24,.35)}
 #ovc td.n{text-align:right;width:2em}#ovc td.s{text-align:right;font-variant-numeric:tabular-nums}
+body.swap #bar{flex-direction:row-reverse}
 </style>
 
 <div id="ov" hidden><div id="ovc"></div></div>
@@ -74,6 +75,7 @@ kbd{font:inherit;color:var(--fg);border:1px solid var(--line);padding:0 5px;back
   <button id="bBomb">術</button>
   <button id="bFocus" aria-pressed="false">低速</button>
   <button id="bPause">ポーズ</button>
+  <button id="bFull">全画面</button>
   <button id="bHelp">ヘルプ</button>
   <button id="bSnd">一つ前に戻る</button>
   <button id="bTitle">タイトルに戻る</button>
@@ -244,6 +246,7 @@ function drawStageSel(){const n=reachMax(),RH=compact?40:40,x=W/2-150,y0=compact
   const RS=saMode&&rushMode;
   for(let i=0;i<ROWS;i++){if(RS&&i>0)continue;const y=y0+72+i*RH,ok=i<n,on=i===stSel&&ok;
     if(on){ctx.fillStyle='rgba(184,137,46,.28)';ctx.fillRect(x+8,y-RH/2+3,284,RH-6);txt('▶',x+18,y,12,C.crim);}
+    if(!saMode&&ok){const t_=clrText(i+1);if(t_)txt(t_,x+130,y+13,9,C.crim,null);}
     if(RS){txt('Stage 1〜'+reachMax(),x+48,y,14,C.ink,null,false,true);txt('ボスラッシュ',x+160,y,14,C.ink,null,false,true);}else{txt('Stage '+(i+1),x+48,y,14,ok?(on?C.ink:C.ink2):'#a89a84',null,false,on);txt(ok?BOSSES[i].stageName:'？？？',x+130,y,14,ok?(on?C.ink:C.ink2):'#a89a84',null,false,on);}
     if(saMode&&ok&&RS){const b=saGetKey(diffI+'_R');txt(b?fmt(b):'--',x+288,y,10,C.ink2,'right');}else if(saMode&&ok){const b=taMode?taGet(diffI+'_'+(i+1)):(()=>{try{return (JSON.parse(localStorage.getItem('megalith-sa')||'{}'))[diffI+'_'+(i+1)]||0;}catch(e){return 0;}})();txt(b?(taMode?fmtT(b):fmt(b)):'--',x+288,y,10,C.ink2,'right');}}
   if(saMode){txt(rushMode?'解放済みのボスと連戦・残機3・ノーコンティニュー':taMode?'ボスを倒すまでの時間を競う・残機3':'ボス戦のみ・残機3・コンティニューなし',W/2,y0+h-24,10,C.ink2,'center');txt(compact?'上のタイトルをタップで切替':'←→:スコア / タイム / ラッシュ切替',W/2,y0+h-10,10,C.crim,'center');}
@@ -622,7 +625,7 @@ function setupStage(){frame=0;simS=(recSeed+stageNo*7919)|0;const _r0=Math.rando
 function setupStage0(){
   eb=[];pb=[];zn=[];en=[];items=[];parts=[];pops=[];timers=[];boss=null;dlg=null;flashT=0;result=null;
   bd=mode==='bonsp'?BONBOSS:BOSSES[stageNo-1];phases=mode==='spellprac'?[bd.phases[pracPhase]]:(bonPrac()?[bd.phases[pending.prac]]:bd.phases.filter(p=>!p.mid&&!(p.hardOnly&&diffI<2)));
-  stage={t:0,el:0,s:'waves',w:0,bt:0,card:stageNo===7?0:170};if(mode==='game')noteReach();sdm=s1f();if(SA){stage.mid=2;stage.w=9999;stage.t=STAGE_LEN+200;stage.card=120;}
+  stage={t:0,el:0,s:'waves',w:0,bt:0,card:stageNo===7?0:170};if(mode==='game'){noteReach();resSave();}sdm=s1f();if(SA){stage.mid=2;stage.w=9999;stage.t=STAGE_LEN+200;stage.card=120;}
   if(mode==='bonsp'&&!bonPrac()){stage.s='bonCard';stage.card=200;spawnBoss(true);boss.entT=80;bgmPlay('bonsp',{fadeIn:1.2});}
   else if(mode!=='game'){stage.s='bossIn';spawnBoss(true);bgmPlay(bd.bgm,{fadeIn:.5});}
   else bgmPlay(['stage','stage2','stage3','stage4','knights','stage6','stage6'][stageNo-1],{fadeIn:.6,next:[bd.bgm]});
@@ -1922,6 +1925,46 @@ function updShield(want){
     if(s.e<=0){s.on=false;s.cool=150;pop('盾が砕けた',P.x,P.y-34,'#cfe8ff',13,60);for(let i=0;i<16;i++){const a=rnd(0,TAU);parts.push({x:P.x,y:P.y,vx:Math.cos(a)*2.5,vy:Math.sin(a)*2.5,life:24,max:24,col:'#bfe6ff',r:2,add:true});}}}
   else if(s.cool<=0)s.e=Math.min(100,s.e+0.35);
 }
+
+/* ---------- convenience: options / wake lock / fullscreen / records / resume ---------- */
+let OPT={wake:true,swap:false};
+try{Object.assign(OPT,JSON.parse(localStorage.getItem('megalith-opt')||'{}'));}catch(e){}
+const saveOpt=()=>lsSet('megalith-opt',JSON.stringify(OPT));
+const applyOpt=()=>{document.body.classList.toggle('swap',!!OPT.swap);};applyOpt();
+let wlk=null;
+function wlUpdate(){try{
+  const need=OPT.wake&&(state==='play'||state==='paused'||state==='clear'||state==='over')&&document.visibilityState==='visible';
+  if(need&&!wlk&&navigator.wakeLock&&!wlk_busy){wlk_busy=true;navigator.wakeLock.request('screen').then(l=>{wlk=l;wlk_busy=false;l.addEventListener('release',()=>{if(wlk===l)wlk=null;});}).catch(()=>{wlk_busy=false;});}
+  else if(!need&&wlk){const l=wlk;wlk=null;l.release().catch(()=>{});}
+}catch(e){wlk_busy=false;}}
+let wlk_busy=false;
+document.addEventListener('visibilitychange',()=>{wlk=null;wlUpdate();});
+const FSOK=!!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen);
+function toggleFS(){try{
+  const d=document,el=d.documentElement,on=d.fullscreenElement||d.webkitFullscreenElement;
+  if(on){(d.exitFullscreen||d.webkitExitFullscreen).call(d);}else{const p=(el.requestFullscreen||el.webkitRequestFullscreen).call(el);if(p&&p.catch)p.catch(()=>{});}
+}catch(e){}}
+{const bf=document.getElementById('bFull');if(bf){if(!FSOK)bf.style.display='none';else bf.addEventListener('pointerdown',e=>{e.preventDefault();audioInit();toggleFS();});}}
+addEventListener('keydown',e=>{if(ovOpen||e.repeat)return;if(e.code==='KeyF'&&(state==='play'||state==='paused'||state==='title'))toggleFS();});
+/* clear records: megalith-clr = {"diff_stage":{b:bestScore}} */
+function clrGet(){try{return JSON.parse(localStorage.getItem('megalith-clr')||'{}')||{};}catch(e){return {};}}
+function clrNote(){if(mode!=='game'||SA||RUSH||REPLAYING||devUsed||!P)return;const o=clrGet(),k=diffI+'_'+stageNo,r=o[k]||{b:0};r.b=Math.max(r.b,P.score|0);o[k]=r;lsSet('megalith-clr',JSON.stringify(o));}
+function clrText(st){const o=clrGet();let d=-1,b=0;for(let i=0;i<4;i++){const r=o[i+'_'+st];if(r){d=i;b=Math.max(b,r.b);}}return d<0?'':'クリア済 '+DIFFS[d].e+'  /  '+fmt(b);}
+/* resume: megalith-resume = state at the start of the current stage */
+function resSave(){if(mode!=='game'||SA||RUSH||REPLAYING||!P||devUsed)return;
+  lsSet('megalith-resume',JSON.stringify({st:stageNo,d:diffI,c:charI,sc:P.score|0,li:P.lives,ga:P.gauge,gr:P.graze|0,ex:P.ext|0,cp:P.captured|0,an:P.an.map(a=>a.lv)}));}
+function resGet(){try{const r=JSON.parse(localStorage.getItem('megalith-resume')||'null');if(r&&r.st>=1&&r.st<=LAST&&r.d>=0&&r.d<4&&(r.st>=2||r.sc>0))return r;}catch(e){}return null;}
+function resClear(){try{localStorage.removeItem('megalith-resume');}catch(e){}}
+function resStart(){const r=resGet();if(!r)return;
+  diffI=r.d;dif=DIFFS[diffI];charI=(r.c===1&&gOK())?1:0;saMode=false;pending={mode:'game',stage:r.st};
+  newGame('game');
+  P.score=r.sc;P.lives=Math.max(1,r.li|0);P.gauge=Math.min(MAXG,r.ga|0);P.graze=r.gr||0;P.ext=r.ex||0;P.captured=r.cp||0;
+  if(Array.isArray(r.an))r.an.forEach((v,i)=>{if(P.an[i])P.an[i].lv=v|0;});
+  recValid=false;resSave();setMsg('ステージ'+r.st+'の最初からつづけた');
+}
+const RESUME_B=compact?{x:W-156,y:34,w:150,h:20}:{x:6,y:82,w:150,h:20};
+function drawResume(){const r=resGet();if(!r)return;
+  ctx.save();win(RESUME_B.x,RESUME_B.y,RESUME_B.w,RESUME_B.h,.94);txt(compact?'▶ つづきから Stage '+r.st:'▶ つづきから Stage '+r.st+' (R)',RESUME_B.x+RESUME_B.w/2,RESUME_B.y+RESUME_B.h/2+1,10,C.crim,'center',false,true);ctx.restore();}
 function updPlay(){
   if(pr('Escape')||pr('KeyP')){state='paused';return;}
   if(mode==='spellprac'){P.lives=Math.max(P.lives,5);P.gauge=MAXG;}
@@ -1933,8 +1976,10 @@ function updPlay(){
     if(L.ent&&boss&&!boss.vis){boss.vis=true;boss.entT=0;markMet();sfx('spell');}
     if(boss&&boss.vis&&boss.entT<80)boss.entT++;
     const hold=!!(L.ent&&boss&&boss.entT<60);
+    const ffH=!!(keys.ControlLeft||keys.ControlRight||keys.KeyZ||keys.Enter||mouse.down||touch.on);dlg.ff=ffH?(dlg.ff|0)+1:0;
     if(pr('KeyX')||pr('DlgSkip')){pressed.KeyX=false;pressed.DlgSkip=false;sfx('ok');const d=dlg.done;dlg=null;d();}
     else if(hold)dlg.c=0;
+    else if(dlg.ff>=24&&(dlg.ff-24)%5===0){if(dlg.c<L.t.length*2)dlg.c=L.t.length*2;else{dlg.i++;dlg.c=0;if(dlg.i>=dlg.lines.length){const d=dlg.done;dlg=null;d();}}}
     else if(pr('KeyZ')||pr('Enter')||pr('Space')||pr('Tap')){
       if(dlg.c<L.t.length*2)dlg.c=L.t.length*2;else{dlg.i++;dlg.c=0;sfx('ok');if(dlg.i>=dlg.lines.length){const d=dlg.done;dlg=null;d();}}
     }
@@ -2062,7 +2107,7 @@ function collect(it){
   pop('「'+ANIMA[e].n+'」のアニマ Lv'+a.lv,P.x,P.y-30,mix(ANIMA[e].col,'#ffffff',.35),13,60);
 }
 function finishStage(){
-  stage.s='done';
+  stage.s='done';clrNote();if(mode==='game'&&stageNo>=LAST)resClear();
   let unlockedNow=false;
   if(mode==='game'&&stageNo>=UNLOCK_STAGE&&diffI>=1&&!musicUnlocked){musicUnlocked=true;unlockedNow=true;try{localStorage.setItem('megalith-music','1');}catch(e){}}
   if(mode==='game'){
@@ -2515,6 +2560,7 @@ function drawTitle(){
     drawNews();if(!(msgT>0)&&menuSel===8)drawDiffDesc(TITLE_Y+TROWS*TDY+4);
     ctx.save();win(TITLE_LINK.x,TITLE_LINK.y,TITLE_LINK.w,TITLE_LINK.h,.92);txt('▶ BON博物館',TITLE_LINK.x+TITLE_LINK.w/2,TITLE_LINK.y+TITLE_LINK.h/2+1,10,C.ink,'center');ctx.restore();
     ctx.save();win(TITLE_LINK2.x,TITLE_LINK2.y,TITLE_LINK2.w,TITLE_LINK2.h,.92);txt('▶ 後日談小説を読む',TITLE_LINK2.x+TITLE_LINK2.w/2,TITLE_LINK2.y+TITLE_LINK2.h/2+1,10,C.ink,'center');ctx.restore();
+    drawResume();
     ctx.save();win(GEAR.x,GEAR.y,GEAR.w,GEAR.h,.92);txt('⚙ 設定'+(compact?'':' (O)'),GEAR.x+GEAR.w/2,GEAR.y+GEAR.h/2+1,11,C.ink,'center');ctx.restore();
     if(ACCT)txt('アニマ No.'+ACCT.id,8,DEV?24:10,10,'#1f4a2a');
   }else{
@@ -2804,6 +2850,8 @@ function step(){
   recIn();
   const _r=Math.random;Math.random=simRand;
   try{stepCore();}finally{Math.random=_r;}
+  if(mode==='game'&&state==='over'&&!SA&&!RUSH)resClear();
+  if((frame&63)===0)wlUpdate();
   if(REC&&!REPLAYING&&!recSaved&&(state==='over'||(state==='clear'&&result&&!result.next))){recSaved=true;if(recValid&&!devUsed&&recI.length>600)saveReplay();}
 }
 function stepCore(){
@@ -2813,6 +2861,7 @@ function stepCore(){
   if(state==='splash'&&Object.keys(pressed).some(k=>pressed[k]&&k!=='KeyD')){for(const k in pressed)pressed[k]=false;state='title';}
   if(state==='title'&&pr('KeyD'))setDev(!DEV);
   if(state==='title'&&pr('KeyO'))openSettings();
+  if(state==='title'&&pr('KeyR')&&resGet()){sfx('ok');resStart();}
   if(mode==='game'&&!RUSH&&!runAsked&&!devUsed&&P&&P.score>0&&((state==='over'&&!TA)||(state==='clear'&&result&&!result.next))){runAsked=true;setTimeout(openNameEntry,700);}
   if((state==='play'||state==='paused')&&DEV&&mode==='bonsp'&&boss){for(let k=1;k<=8;k++)if(pr('Digit'+k))devSpell(k-1);if(pr('KeyN'))devSpell(boss.pi+1);if(pr('KeyB'))devSpell(boss.pi-1);}
   if((state==='play'||state==='paused')&&DEV&&pr('KeyN')){if(state==='paused')state='play';devSkip();}
@@ -2850,6 +2899,7 @@ function toCanvas(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.le
 function menuTap(p){
   if(state==='title'&&inR(p,TITLE_LINK)){openLink(TITLE_LINK.u);sfx('ok');return;}
   if(state==='title'&&inR(p,TITLE_LINK2)){openLink(TITLE_LINK2.u);sfx('ok');return;}
+  if(state==='title'&&resGet()&&inR(p,RESUME_B)){sfx('ok');resStart();return;}
   if(state==='title'){
     if(p.x>=GEAR.x&&p.x<=GEAR.x+GEAR.w&&p.y>=GEAR.y&&p.y<=GEAR.y+GEAR.h){openSettings();return;}
     if(inJinnyHead(p)){if(devOK())setDev(!DEV);else openDevPrompt();return;}
@@ -3043,8 +3093,10 @@ function openNameEntry(){
 function openSettings(){
   if(ovOpen)return;
   const vol=Math.round(bgmVol*100);
-  openOv('<h2>設定</h2><p><b>アニマ</b>　'+(ACCT?'No.'+ACCT.id+'(認証済み)':'未登録')+'</p><div class="row" style="margin-top:2px">'+(ACCT?'<button class="sec" id="aOut">アニマを手放す(ログアウト)</button>':'<button id="aReg">アニマを登録</button><button id="aAuth">アニマを認証</button>')+'</div><p class="mut">ハイスコアなどの記録をブラウザ間で引き継げます。</p><hr style="border:0;border-top:1px dotted #7a6a45;margin:10px 0"><p><b>リプレイ</b>　<span id="rpInfo" class="mut"></span></p><div class="row" style="margin-top:2px"><button id="rpGo">直前のプレイを再生</button></div><p class="mut">ゲームオーバーかクリアで終わったプレイを1つだけ保存します(このブラウザ内)。再生中は Esc かタップで終了。</p><hr style="border:0;border-top:1px dotted #7a6a45;margin:10px 0"><p><b>音のアニマの流出量</b> <span class="mut">(BGMの音量)</span> <span id="vv">'+vol+'</span></p><input type="range" id="vol" min="0" max="100" value="'+vol+'"><p><b>SE</b> <span class="mut">(効果音の音量)</span> <span id="sv">'+Math.round(seVol*100)+'</span></p><input type="range" id="sev" min="0" max="100" value="'+Math.round(seVol*100)+'"><hr style="border:0;border-top:1px dotted #7a6a45;margin:10px 0"><div class="row"><button class="sec" id="rmem">アニマの記憶をリセット<br><span style="font-size:11px">(ハイスコアとランキング)</span></button></div><div class="row"><button class="sec" id="rst">データリセット<br><span style="font-size:11px">(此処のアニマを消し去る)</span></button></div><div class="row"><button id="cl">閉じる</button></div>',()=>{
+  openOv('<h2>設定</h2><p><b>アニマ</b>　'+(ACCT?'No.'+ACCT.id+'(認証済み)':'未登録')+'</p><div class="row" style="margin-top:2px">'+(ACCT?'<button class="sec" id="aOut">アニマを手放す(ログアウト)</button>':'<button id="aReg">アニマを登録</button><button id="aAuth">アニマを認証</button>')+'</div><p class="mut">ハイスコアなどの記録をブラウザ間で引き継げます。</p><hr style="border:0;border-top:1px dotted #7a6a45;margin:10px 0"><p><b>リプレイ</b>　<span id="rpInfo" class="mut"></span></p><div class="row" style="margin-top:2px"><button id="rpGo">直前のプレイを再生</button></div><p class="mut">ゲームオーバーかクリアで終わったプレイを1つだけ保存します(このブラウザ内)。再生中は Esc かタップで終了。</p><hr style="border:0;border-top:1px dotted #7a6a45;margin:10px 0"><p><b>表示・操作</b></p><div class="row" style="margin-top:2px">'+(FSOK?'<button class="sec" id="oFs">全画面にする / 戻す</button>':'')+'<button class="sec" id="oWk"></button><button class="sec" id="oSw"></button></div><p class="mut">画面を消さない=プレイ中にスマホの画面が暗くならないようにします(対応端末のみ)。ボタン配置の入れ替えは左利き用です。</p><hr style="border:0;border-top:1px dotted #7a6a45;margin:10px 0"><p><b>音のアニマの流出量</b> <span class="mut">(BGMの音量)</span> <span id="vv">'+vol+'</span></p><input type="range" id="vol" min="0" max="100" value="'+vol+'"><p><b>SE</b> <span class="mut">(効果音の音量)</span> <span id="sv">'+Math.round(seVol*100)+'</span></p><input type="range" id="sev" min="0" max="100" value="'+Math.round(seVol*100)+'"><hr style="border:0;border-top:1px dotted #7a6a45;margin:10px 0"><div class="row"><button class="sec" id="rmem">アニマの記憶をリセット<br><span style="font-size:11px">(ハイスコアとランキング)</span></button></div><div class="row"><button class="sec" id="rst">データリセット<br><span style="font-size:11px">(此処のアニマを消し去る)</span></button></div><div class="row"><button id="cl">閉じる</button></div>',()=>{
     $o('#cl').onclick=closeOv;
+    {const wk=$o('#oWk'),sw=$o('#oSw'),fs=$o('#oFs');const lab=()=>{wk.textContent='画面を消さない: '+(OPT.wake?'オン':'オフ');sw.textContent='ボタン配置: '+(OPT.swap?'左右入れ替え':'通常');};lab();
+      wk.onclick=()=>{OPT.wake=!OPT.wake;saveOpt();wlUpdate();lab();};sw.onclick=()=>{OPT.swap=!OPT.swap;saveOpt();applyOpt();lab();};if(fs)fs.onclick=()=>{toggleFS();};}
     {let m=null;try{const o=JSON.parse(localStorage.getItem('megalith-replay')||'null');m=o&&o.m;}catch(e){}
       const info=$o('#rpInfo'),go=$o('#rpGo');
       if(!m){info.textContent='まだ保存されていません';go.disabled=true;}
@@ -3060,7 +3112,7 @@ function openSettings(){
     if($o('#aOut'))$o('#aOut').onclick=()=>{ACCT=null;try{localStorage.removeItem('megalith-acct');}catch(e){}applyDevPerms();openSettings_();};
     $o('#rst').onclick=()=>{openOv('<h2>データリセット</h2><p>此処のアニマ(このブラウザの記録)を消し去ります。ハイスコア、出会ったボス、ランキング、登録情報、設定が消えます。オンラインに預けた記録は消えません。</p><div class="row"><button id="rY">消し去る</button><button class="sec" id="rN">やめる</button></div>',()=>{
       $o('#rN').onclick=()=>{closeOv();openSettings();};
-      $o('#rY').onclick=()=>{for(const k of ['megalith-hi','megalith-music','megalith-met','megalith-gclear','megalith-char','megalith-rank','megalith-rank-ta','megalith-sa','megalith-ta','megalith-acct','megalith-vol','megalith-se','megalith-name','megalith-dev'])try{localStorage.removeItem(k);}catch(e){}baseMusic=null;baseMet=null;DEV=false;hiscore=0;ACCT=null;bgmVol=.6;seVol=1;met=[];musicUnlocked=false;closeOv();setMsg('此処のアニマを消し去った');};});};
+      $o('#rY').onclick=()=>{for(const k of ['megalith-hi','megalith-music','megalith-met','megalith-gclear','megalith-char','megalith-rank','megalith-rank-ta','megalith-sa','megalith-ta','megalith-acct','megalith-vol','megalith-se','megalith-name','megalith-dev','megalith-opt','megalith-clr','megalith-resume'])try{localStorage.removeItem(k);}catch(e){}baseMusic=null;baseMet=null;DEV=false;hiscore=0;ACCT=null;bgmVol=.6;seVol=1;OPT={wake:true,swap:false};applyOpt();met=[];musicUnlocked=false;closeOv();setMsg('此処のアニマを消し去った');};});};
   });
 }
 function openSettings_(){closeOv();openSettings();}
